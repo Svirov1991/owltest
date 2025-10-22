@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+
+class CellPolicy extends BasePolicy
+{
+    public static function getPermissionPrefix(): string
+    {
+        return 'cell';
+    }
+
+}

@@ -1,0 +1,85 @@
+services:
+  mariadb:
+    image: mariadb:11
+    restart: always
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "18003:3306"
+    volumes:
+      - ./storage/docker/db:/var/lib/mysql
+      - ./docker-entrypoint-initdb.d/:/docker-entrypoint-initdb.d
+    networks:
+      - owl_db_network
+
+  webserver:
+    image: nginx:1.21.4-alpine
+    restart: always
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/conf.d/:/etc/nginx/conf.d
+      - ./storage/docker/logs/nginx/:/var/log/nginx/
+    ports:
+      - "18000:80"
+    networks:
+      - owl_network
+
+  php:
+    build:
+      context: .
+      dockerfile: ./docker/php/DockerFile
+      args:
+        UID: ${UID}
+        GID: ${GID}
+    restart: always
+    container_name: owl-php
+    volumes:
+      - ./:/var/www
+    networks:
+      - owl_network
+      - owl_db_network
+    environment:
+      - PUID=${UID}
+      - PGID=${GID}
+    user: "${UID}:${GID}"
+
+  redis:
+    image: redis:7
+    container_name: redis
+    restart: always
+    ports:
+      - "18079:6379"
+    volumes:
+      - ./storage/docker/redis:/data
+    networks:
+          - owl_network
+
+  horizon:
+    build:
+      context: .
+      dockerfile: ./docker/php/DockerFile
+      args:
+        UID: ${UID}
+        GID: ${GID}
+    container_name: oms_horizon
+    restart: always
+    depends_on:
+      - redis
+    command: php artisan horizon
+    volumes:
+      - .:/var/www
+    user: "${UID}:${GID}"
+    networks:
+      - owl_network
+      - owl_db_network
+
+networks:
+  owl_db_network:
+    driver: bridge
+    name: owl_db_network
+  owl_network:
+    driver: bridge
+    name: owl_network

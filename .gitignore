@@ -1,0 +1,6 @@
+/storage/
+.idea/
+/.idea/
+/.vscode/
+/*.code-workspace
+.env
